@@ -144,7 +144,8 @@ export type Search = {
 
 type GscRow = { keys?: string[]; clicks: number; impressions: number; ctr: number; position: number };
 
-export async function getSearch(): Promise<Result<Search>> {
+/** Whole site, or one page when `page` (its full URL) is given. */
+export async function getSearch(page?: string): Promise<Result<Search>> {
   "use cache";
   const siteUrl = process.env.GSC_SITE_URL?.trim();
   if (!siteUrl) {
@@ -152,19 +153,20 @@ export async function getSearch(): Promise<Result<Search>> {
     return { error: "GSC_SITE_URL is not set." };
   }
   try {
+    const filter = page ? { dimensionFilterGroups: [{ filters: [{ dimension: "page", operator: "equals", expression: page }] }] } : {};
     const query = (startDate: string, endDate: string, dimensions: string[] = [], rowLimit = 5) =>
       googlePost<{ rows?: GscRow[] }>(
         `https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`,
         "https://www.googleapis.com/auth/webmasters.readonly",
-        { startDate, endDate, dimensions, rowLimit },
+        { startDate, endDate, dimensions, rowLimit, ...filter },
       ).then((r) => r.rows ?? []);
     // Search Console data lags 2–3 days, so the 28-day window ends 3 days ago.
     const [end, start, prevEnd, prevStart] = [isoDay(3), isoDay(30), isoDay(31), isoDay(58)];
     const [now, before, queries, pages] = await Promise.all([
       query(start, end),
       query(prevStart, prevEnd),
-      query(start, end, ["query"]),
-      query(start, end, ["page"]),
+      query(start, end, ["query"], page ? 10 : 5),
+      page ? [] : query(start, end, ["page"]),
     ]);
     const totals = (rows: GscRow[]): SearchTotals => rows[0] ?? { clicks: 0, impressions: 0, ctr: 0, position: 0 };
     cacheLife("hours");

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { PostSeo } from "@/components/admin/insights";
 import { PostEditor } from "@/components/admin/post-editor";
 import { Notice } from "@/components/admin/ui";
 import { getPostForEdit } from "@/lib/admin/queries";
 import { canEditPost, requireUser } from "@/lib/auth";
-import { site } from "@/lib/site";
+import { absoluteUrl, postPath, site } from "@/lib/site";
 import { editorOptions, toEditorPost } from "../editor-data";
 
 export const metadata: Metadata = { title: "Edit post" };
@@ -26,6 +27,8 @@ export default async function EditPostPage({ params, searchParams }: PageProps<"
       siteUrl={site.url}
       post={toEditorPost(post)}
       justCreated={(await searchParams).created === "1"}
+      // Drafts aren't in Google yet, so there is nothing to show for them.
+      seo={post.status === "published" ? <PostSeo url={absoluteUrl(postPath(post.slug))} /> : undefined}
     />
   );
 }

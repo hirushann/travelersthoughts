@@ -38,6 +38,8 @@ type Props = {
   canChooseAuthor: boolean;
   siteUrl: string;
   justCreated?: boolean;
+  /** Search performance panel, shown at the top of the sidebar. */
+  seo?: React.ReactNode;
 };
 
 const slugify = (text: string) =>
@@ -52,7 +54,7 @@ const slugify = (text: string) =>
 
 const plain = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
-export function PostEditor({ post, categories, authors, tagSuggestions, canChooseAuthor, siteUrl, justCreated }: Props) {
+export function PostEditor({ post, categories, authors, tagSuggestions, canChooseAuthor, siteUrl, justCreated, seo }: Props) {
   const router = useRouter();
   const [dirty, setDirty] = useState(false);
   const [state, action, pending] = useActionState<SaveState, FormData>(async (prev, fd) => {
@@ -251,6 +253,7 @@ export function PostEditor({ post, categories, authors, tagSuggestions, canChoos
         </div>
 
         <aside className="space-y-5">
+          {seo}
           <Panel title="Cover image">
             {cover.url ? (
               <div className="space-y-3">

@@ -188,3 +188,47 @@ export function Insights() {
     </div>
   );
 }
+
+async function PostSeoBody({ url }: { url: string }) {
+  const { data, error } = unwrap(await getSearch(url));
+  if (!data) return <NotConnected error={error!} />;
+  const { now, before } = data;
+  const property = process.env.GSC_SITE_URL?.trim() ?? "";
+  // "!" makes Search Console match this exact URL.
+  const report = `https://search.google.com/search-console/performance/search-analytics?resource_id=${encodeURIComponent(property)}&page=${encodeURIComponent(`!${url}`)}`;
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-4">
+        <Stat label="Clicks" value={num(now.clicks)} change={<Change now={now.clicks} before={before.clicks} />} />
+        <Stat label="Impressions" value={num(now.impressions)} change={<Change now={now.impressions} before={before.impressions} />} />
+        <Stat label="Click rate" value={`${(now.ctr * 100).toFixed(1)}%`} />
+        <Stat
+          label="Avg. position"
+          value={now.position ? now.position.toFixed(1) : "—"}
+          change={<Change now={now.position} before={before.position} lowerIsBetter />}
+        />
+      </div>
+      <div>
+        <h3 className="mb-1 text-xs font-medium text-muted">Searches that show this post</h3>
+        <List rows={data.queries.map((q) => ({ label: q.query, value: `#${q.position.toFixed(0)} · ${num(q.clicks)}/${num(q.impressions)}` }))} />
+        {data.queries.length > 0 && <p className="mt-1 text-[11px] text-muted">Position · clicks/impressions</p>}
+      </div>
+      <a href={report} target="_blank" className="inline-block text-sm text-accent hover:text-accent-strong">
+        Full report in Search Console ↗
+      </a>
+    </div>
+  );
+}
+
+/** Search Console numbers for one published post, for the editor sidebar. */
+export function PostSeo({ url }: { url: string }) {
+  return (
+    <section className="rounded-2xl border border-line bg-surface p-5">
+      <h2 className="text-sm font-semibold">Google Search</h2>
+      <p className="mb-4 text-xs text-muted">Last 28 days vs the 28 before, ~3 days behind</p>
+      <Suspense fallback={<Loading />}>
+        <PostSeoBody url={url} />
+      </Suspense>
+    </section>
+  );
+}
