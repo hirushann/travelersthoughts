@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { site } from "@/lib/site";
 
-export const alt = `${site.name} – travel guides, itineraries and tips`;
+export const alt = `${site.name} – Sri Lanka travel guides and itineraries`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -29,9 +29,9 @@ export default async function OpenGraphImage() {
           {site.name}
         </div>
         <div style={{ display: "flex", fontSize: 76, lineHeight: 1.05, fontWeight: 700, letterSpacing: -2, maxWidth: 960 }}>
-          A travel blog for curious, budget-savvy explorers.
+          Sri Lanka travel guides, checked and updated for 2026
         </div>
-        <div style={{ display: "flex", fontSize: 28, color: "#b4461e" }}>Destination guides · Itineraries · Travel tips</div>
+        <div style={{ display: "flex", fontSize: 28, color: "#b4461e" }}>Itineraries · Visas & costs · Trains & drivers</div>
       </div>
     ),
     size,

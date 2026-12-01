@@ -6,7 +6,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { JsonLd } from "@/components/json-ld";
 import { PostCard } from "@/components/post-card";
 import { getAuthorByPath, getAuthors, getPosts } from "@/lib/content";
-import { profilePageJsonLd } from "@/lib/seo";
+import { clip, fitTitle, profilePageJsonLd } from "@/lib/seo";
 import { assetUrl, authorPath, site } from "@/lib/site";
 
 export const instant = false;
@@ -24,10 +24,13 @@ export async function generateMetadata({ params }: PageProps<"/author/[slug]">):
   const author = await getAuthorByPath((await params).slug);
   if (!author) return {};
   const path = authorPath(author.name);
-  const description = author.bio ?? `Sri Lanka travel guides written by ${author.name} for ${site.name}.`;
+  // The bio once there is one (clipped for search results), otherwise a full-length summary.
+  const description = author.bio?.trim()
+    ? clip(author.bio)
+    : `Sri Lanka travel guides by ${author.name} for ${site.name}: itineraries, costs, trains, visas and where to go, researched and kept up to date.`;
   const images = author.avatarUrl ? [{ url: assetUrl(author.avatarUrl), alt: author.name }] : undefined;
   return {
-    title: `${author.name}, Sri Lanka travel writer`,
+    title: fitTitle(`${author.name}, Sri Lanka travel writer`),
     description,
     alternates: { canonical: path },
     openGraph: { type: "profile", url: path, title: author.name, description, images },

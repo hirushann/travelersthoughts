@@ -1,4 +1,4 @@
-import { GoogleAnalytics } from "@next/third-parties/google";
+import { Analytics } from "@/components/analytics";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { WebMcpTools } from "@/components/webmcp-tools";
@@ -19,7 +19,7 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
       <SiteFooter />
       <WebMcpTools />
       {/* Public pages only, so admin visits aren't counted. Set the ID only on the live domain. */}
-      {process.env.NEXT_PUBLIC_GA_ID && <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID} />}
+      {process.env.NEXT_PUBLIC_GA_ID && <Analytics id={process.env.NEXT_PUBLIC_GA_ID} />}
     </>
   );
 }

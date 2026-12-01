@@ -11,6 +11,28 @@ const WEBSITE_ID = `${site.url}/#website`;
 const PRINCIPLES = absoluteUrl(site.editorialPolicyPath);
 const personId = (name: string) => `${absoluteUrl(authorPath(name))}#person`;
 
+export const MAX_TITLE = 60;
+const SUFFIX = ` | ${site.name}`;
+
+/**
+ * The first option that fits in MAX_TITLE characters with the " | Traveler's Thoughts"
+ * suffix, else the first that fits on its own (no suffix), else the last option as is.
+ */
+export function fitTitle(...options: string[]): Metadata["title"] {
+  const withSuffix = options.find((o) => o.length + SUFFIX.length <= MAX_TITLE);
+  if (withSuffix) return withSuffix;
+  return { absolute: options.find((o) => o.length <= MAX_TITLE) ?? options[options.length - 1] };
+}
+
+/** The site's own 1200×630 card (app/opengraph-image.tsx), for pages without a cover. */
+export const DEFAULT_OG_IMAGE = { url: `${site.url}/opengraph-image`, width: 1200, height: 630, alt: site.name };
+
+/** Shortens text to `max` characters at a word boundary, adding "…". */
+export function clip(text: string, max = 160) {
+  const t = text.replace(/\s+/g, " ").trim();
+  return t.length <= max ? t : `${t.slice(0, t.lastIndexOf(" ", max - 1)).replace(/[,;:.\s]+$/, "")}…`;
+}
+
 /** Empty strings and lists become undefined, so JSON.stringify leaves the field out. */
 const text = (s: string | null | undefined) => s?.trim() || undefined;
 const list = <T>(xs: T[]) => (xs.length ? xs : undefined);
@@ -180,10 +202,10 @@ export function itemListJsonLd(posts: PostSummary[]) {
 export function postMetadata(post: Post): Metadata {
   const path = postPath(post.slug);
   const description = post.seoDescription ?? post.excerpt ?? site.description;
-  const images = post.coverImage ? [{ url: post.coverImage, alt: post.coverAlt ?? post.title }] : undefined;
+  const images = post.coverImage ? [{ url: assetUrl(post.coverImage), alt: post.coverAlt ?? post.title }] : [DEFAULT_OG_IMAGE];
   return {
-    // `absolute` because most titles already carry the year/keywords; the brand suffix would truncate them.
-    title: post.seoTitle ? { absolute: post.seoTitle } : post.title,
+    // An SEO title is used as written; otherwise the post title, with the brand suffix if it fits.
+    title: post.seoTitle ? { absolute: post.seoTitle } : fitTitle(post.title),
     description,
     alternates: { canonical: path },
     authors: post.author ? [{ name: post.author.name }] : undefined,
@@ -202,7 +224,7 @@ export function postMetadata(post: Post): Metadata {
             authors: post.author ? [post.author.name] : undefined,
           }
         : { type: "website", url: path, title: post.title, description, images },
-    twitter: { card: "summary_large_image", title: post.title, description, images: images?.map((i) => i.url) },
+    twitter: { card: "summary_large_image", title: post.title, description, images: images.map((i) => i.url) },
   };
 }
 
@@ -220,13 +242,15 @@ export function categoryTitle(name: string) {
 export function categoryMetadata(category: Category, page: number, coverImage?: string | null): Metadata {
   const path = categoryPath(category.slug, page);
   const base = categoryTitle(category.name);
+  // Page 2+: drop " Guides" when needed to keep the page number ("Sri Lanka Travel Tips & Hacks – Page 2").
+  const metaTitle = page > 1 ? fitTitle(`${base} – Page ${page}`, `${base.replace(/ Guides$/, "")} – Page ${page}`) : base;
   const title = page > 1 ? `${base} – Page ${page}` : base;
   const intro = category.description ?? `${category.name} articles from ${site.name}.`;
   // Each page needs its own description, or Google reports them as duplicates.
   const description = page > 1 ? `${intro} Page ${page}.` : intro;
   const images = coverImage ? [{ url: assetUrl(coverImage) }] : undefined;
   return {
-    title,
+    title: metaTitle,
     description,
     alternates: { canonical: path },
     openGraph: { type: "website", url: path, title, description, images },
