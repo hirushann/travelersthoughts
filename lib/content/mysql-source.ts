@@ -1,7 +1,8 @@
 import "server-only";
-import { and, asc, count, desc, eq, inArray, notInArray, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, notInArray, type SQL } from "drizzle-orm";
 import { db } from "../db/client";
-import { authors, categories, postCategories, posts, postTags, redirects, tags } from "../db/schema";
+import { authors, categories, media, postCategories, posts, postTags, redirects, tags } from "../db/schema";
+import type { ImageSizes } from "./html";
 import type { ContentSource } from "./source";
 import type { Author, Category, PostSummary } from "./types";
 
@@ -77,7 +78,26 @@ export const mysqlSource: ContentSource = {
       .orderBy(asc(categories.sortOrder), asc(categories.name));
   },
 
-  async posts({ categorySlug, limit, offset = 0, excludeSlugs = [] }) {
+  async imageSizes() {
+    const rows = await db
+      .select({ path: media.path, width: media.width, height: media.height })
+      .from(media)
+      .where(and(isNotNull(media.width), isNotNull(media.height)));
+    const sizes: ImageSizes = {};
+    for (const r of rows) sizes[`/uploads/${r.path}`] = [r.width!, r.height!];
+    return sizes;
+  },
+
+  async authors() {
+    return db
+      .selectDistinct({ slug: authors.slug, name: authors.name, bio: authors.bio, avatarUrl: authors.avatarUrl })
+      .from(authors)
+      .innerJoin(posts, eq(posts.authorId, authors.id))
+      .where(published("post"))
+      .orderBy(asc(authors.name));
+  },
+
+  async posts({ categorySlug, authorSlug, limit, offset = 0, excludeSlugs = [] }) {
     const rows = await db
       .select(summaryColumns)
       .from(posts)
@@ -87,6 +107,7 @@ export const mysqlSource: ContentSource = {
         and(
           published("post"),
           categorySlug ? inCategory(categorySlug) : undefined,
+          authorSlug ? eq(authors.slug, authorSlug) : undefined,
           excludeSlugs.length ? notInArray(posts.slug, excludeSlugs) : undefined,
         ),
       )

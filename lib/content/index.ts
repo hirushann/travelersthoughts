@@ -1,5 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { authorPath } from "../site";
 import { mysqlSource } from "./mysql-source";
 import type { PostQuery } from "./source";
 
@@ -18,6 +19,18 @@ export async function getCategories() {
 
 export async function getCategory(slug: string) {
   return (await getCategories()).find((c) => c.slug === slug) ?? null;
+}
+
+export async function getAuthors() {
+  "use cache";
+  cacheTag(CONTENT_TAG);
+  cacheLife("hours");
+  return mysqlSource.authors();
+}
+
+/** An author by the slug in their /author/ URL (built from their name, see authorPath). */
+export async function getAuthorByPath(slug: string) {
+  return (await getAuthors()).find((a) => authorPath(a.name) === `/author/${slug}/`) ?? null;
 }
 
 export async function getPosts(query: PostQuery) {
@@ -46,6 +59,13 @@ export async function getRoutes() {
   cacheTag(CONTENT_TAG);
   cacheLife("hours");
   return mysqlSource.routes();
+}
+
+export async function getImageSizes() {
+  "use cache";
+  cacheTag(CONTENT_TAG);
+  cacheLife("hours");
+  return mysqlSource.imageSizes();
 }
 
 export async function getRedirect(path: string) {

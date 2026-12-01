@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import type { Category, Post, PostSummary } from "./content";
-import { absoluteUrl, categoryPath, postPath, site } from "./site";
+import type { Author, Category, Post, PostSummary } from "./content";
+import type { FaqItem } from "./content/html";
+import { absoluteUrl, assetUrl, authorPath, categoryPath, postPath, site } from "./site";
 
 export type Crumb = { name: string; path: string };
 
@@ -14,8 +15,50 @@ export function organizationJsonLd() {
     "@id": ORG_ID,
     name: site.name,
     url: absoluteUrl("/"),
+    description: site.description,
     logo: { "@type": "ImageObject", url: `${site.url}/logo.png`, width: 512, height: 512 },
     sameAs: Object.values(site.social),
+    areaServed: "Sri Lanka",
+    knowsAbout: ["Sri Lanka travel", "Sri Lanka itineraries", "Sri Lanka visas and costs"],
+  };
+}
+
+function personJsonLd(author: Author) {
+  return {
+    "@type": "Person",
+    "@id": `${absoluteUrl(authorPath(author.name))}#person`,
+    name: author.name,
+    url: absoluteUrl(authorPath(author.name)),
+    image: author.avatarUrl ? assetUrl(author.avatarUrl) : undefined,
+    description: author.bio ?? undefined,
+    worksFor: { "@id": ORG_ID },
+  };
+}
+
+export function profilePageJsonLd(author: Author) {
+  const url = absoluteUrl(authorPath(author.name));
+  return {
+    "@context": "https://schema.org",
+    "@type": "ProfilePage",
+    "@id": url,
+    url,
+    name: `${author.name} – ${site.name}`,
+    isPartOf: { "@id": WEBSITE_ID },
+    mainEntity: personJsonLd(author),
+  };
+}
+
+/** Only for 2+ questions; the text is exactly what the article shows. */
+export function faqJsonLd(items: FaqItem[], pageUrl: string) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "@id": `${pageUrl}#faq`,
+    mainEntity: items.map((q) => ({
+      "@type": "Question",
+      name: q.question,
+      acceptedAnswer: { "@type": "Answer", text: q.answer },
+    })),
   };
 }
 
@@ -54,12 +97,10 @@ export function articleJsonLd(post: Post) {
     mainEntityOfPage: { "@type": "WebPage", "@id": url },
     headline: post.title,
     description: post.seoDescription ?? post.excerpt ?? undefined,
-    image: post.coverImage ? [post.coverImage] : undefined,
+    image: post.coverImage ? [assetUrl(post.coverImage)] : undefined,
     datePublished: post.publishedAt,
     dateModified: post.updatedAt,
-    author: post.author
-      ? { "@type": "Person", name: post.author.name, url: absoluteUrl("/about/") }
-      : { "@id": ORG_ID },
+    author: post.author ? personJsonLd(post.author) : { "@id": ORG_ID },
     publisher: { "@id": ORG_ID },
     isPartOf: { "@id": WEBSITE_ID },
     articleSection: post.category?.name,
@@ -110,14 +151,30 @@ export function postMetadata(post: Post): Metadata {
   };
 }
 
-export function categoryMetadata(category: Category, page: number): Metadata {
+/**
+ * "Sri Lanka {name} Guides", kept under 60 characters with the brand suffix: if the full
+ * name is too long, drop a trailing "Travel", then fall back to the first word
+ * ("Adventure & Unique Experiences" → "Sri Lanka Adventure Guides").
+ */
+export function categoryTitle(name: string) {
+  const suffix = ` | ${site.name}`.length;
+  const options = [name, name.replace(/\s+Travel$/i, ""), name.split(/\s+/)[0]].map((n) => `Sri Lanka ${n} Guides`);
+  return options.find((t) => t.length + suffix < 60) ?? options[options.length - 1];
+}
+
+export function categoryMetadata(category: Category, page: number, coverImage?: string | null): Metadata {
   const path = categoryPath(category.slug, page);
-  const title = page > 1 ? `${category.name} – Page ${page}` : `${category.name} Travel Guides`;
-  const description = category.description ?? `${category.name} articles from ${site.name}.`;
+  const base = categoryTitle(category.name);
+  const title = page > 1 ? `${base} – Page ${page}` : base;
+  const intro = category.description ?? `${category.name} articles from ${site.name}.`;
+  // Each page needs its own description, or Google reports them as duplicates.
+  const description = page > 1 ? `${intro} Page ${page}.` : intro;
+  const images = coverImage ? [{ url: assetUrl(coverImage) }] : undefined;
   return {
     title,
     description,
     alternates: { canonical: path },
-    openGraph: { type: "website", url: path, title, description },
+    openGraph: { type: "website", url: path, title, description, images },
+    twitter: { card: "summary_large_image", title, description, images: images?.map((i) => i.url) },
   };
 }

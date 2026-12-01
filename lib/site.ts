@@ -3,7 +3,7 @@ export const site = {
   shortName: "Traveler's Thoughts",
   tagline: "Travel stories, itineraries and honest tips",
   description:
-    "Destination guides, day-by-day itineraries and practical travel tips from Traveler's Thoughts, for exploring the world smarter, cheaper and more confidently.",
+    "Plan a trip to Sri Lanka with up-to-date guides: when to go, the ETA visa, costs, trains and drivers, and the best places from Kandy and Ella to the beaches.",
   url: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://travelersthoughts.com").replace(/\/$/, ""),
   locale: "en_US",
   // The page that shows the contact form under its content.
@@ -22,7 +22,17 @@ export function absoluteUrl(pathname = "/") {
   return `${site.url}${withSlash}`;
 }
 
+/** Absolute URL for a file such as an upload; unlike absoluteUrl, no trailing slash is added. */
+export const assetUrl = (path: string) => (/^https?:\/\//.test(path) ? path : `${site.url}${path.startsWith("/") ? "" : "/"}${path}`);
+
 export const postPath = (slug: string) => `/${slug}/`;
+
+/**
+ * Built from the display name ("Piyumi Hamer" → /author/piyumi-hamer/) because the stored
+ * author slugs are old WordPress usernames. Renaming an author changes this URL.
+ */
+export const authorPath = (name: string) =>
+  `/author/${name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")}/`;
 export const categoryPath = (slug: string, page = 1) => (page > 1 ? `/category/${slug}/page/${page}/` : `/category/${slug}/`);
 
 export function formatDate(iso: string) {

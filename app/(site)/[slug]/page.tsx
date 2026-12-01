@@ -8,6 +8,10 @@ import { postMetadata } from "@/lib/seo";
 // prerendered from generateStaticParams, so in practice this is instant.
 export const instant = false;
 
+// Unknown slugs wait for the full render instead of getting the App Shell first, so
+// notFound() runs before streaming starts and the response is a real 404, not a 200.
+export const ensureStatic = "navigation";
+
 export async function generateStaticParams() {
   const routes = await getRoutes();
   return routes.map((r) => ({ slug: r.slug }));

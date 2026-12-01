@@ -1,9 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
-import { getRelatedPosts, type Post } from "@/lib/content";
-import { opensWith, prepareArticleHtml, type TocItem } from "@/lib/content/html";
-import { articleJsonLd } from "@/lib/seo";
-import { categoryPath, formatDate, postPath, site } from "@/lib/site";
+import { getImageSizes, getRelatedPosts, type Post } from "@/lib/content";
+import { extractFaq, opensWith, prepareArticleHtml, type TocItem } from "@/lib/content/html";
+import { articleJsonLd, faqJsonLd } from "@/lib/seo";
+import { absoluteUrl, authorPath, categoryPath, formatDate, postPath, site } from "@/lib/site";
 import { Breadcrumbs } from "./breadcrumbs";
 import { ContactForm } from "./contact-form";
 import { CoverImage } from "./cover-image";
@@ -13,15 +13,16 @@ import { PostCard } from "./post-card";
 const DAY = 24 * 60 * 60 * 1000;
 
 export async function Article({ post }: { post: Post }) {
-  const { html, toc } = prepareArticleHtml(post.content);
-  const related = await getRelatedPosts(post.slug, post.category?.slug);
+  const [imageSizes, related] = await Promise.all([getImageSizes(), getRelatedPosts(post.slug, post.category?.slug)]);
+  const { html, toc } = prepareArticleHtml(post.content, imageSizes);
+  const faq = extractFaq(post.content);
   const wasUpdated = new Date(post.updatedAt).getTime() - new Date(post.publishedAt).getTime() > DAY;
   const tocItems = toc.filter((t) => t.level === 2);
   const showDek = post.excerpt && !opensWith(html, post.excerpt);
 
   return (
     <article>
-      <JsonLd data={articleJsonLd(post)} />
+      <JsonLd data={faq.length ? [articleJsonLd(post), faqJsonLd(faq, absoluteUrl(postPath(post.slug)))] : articleJsonLd(post)} />
 
       <header className="mx-auto max-w-4xl px-4 pt-10 text-center sm:px-6 sm:pt-14">
         <Breadcrumbs
@@ -48,14 +49,14 @@ export async function Article({ post }: { post: Post }) {
         )}
         <div className="mt-8 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-muted">
           {post.author && (
-            <span className="flex items-center gap-2.5 text-ink">
+            <Link href={authorPath(post.author.name)} rel="author" className="flex items-center gap-2.5 text-ink hover:text-accent">
               {post.author.avatarUrl && (
-                <Image src={post.author.avatarUrl} alt="" width={32} height={32} className="rounded-full" />
+                <Image src={post.author.avatarUrl} alt={post.author.name} width={32} height={32} className="rounded-full" />
               )}
               <span>
                 By <span className="font-semibold">{post.author.name}</span>
               </span>
-            </span>
+            </Link>
           )}
           <span aria-hidden>·</span>
           <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
@@ -105,14 +106,18 @@ export async function Article({ post }: { post: Post }) {
             {post.author && (
               <section aria-label="About the author" className="flex gap-5 rounded-2xl border border-line bg-surface p-6">
                 {post.author.avatarUrl && (
-                  <Image src={post.author.avatarUrl} alt="" width={56} height={56} className="size-14 shrink-0 rounded-full" />
+                  <Image src={post.author.avatarUrl} alt={post.author.name} width={56} height={56} className="size-14 shrink-0 rounded-full" />
                 )}
                 <div>
                   <p className="text-xs font-semibold tracking-[0.14em] text-muted uppercase">Written by</p>
-                  <p className="mt-1 font-display text-lg font-semibold">{post.author.name}</p>
+                  <p className="mt-1 font-display text-lg font-semibold">
+                    <Link href={authorPath(post.author.name)} rel="author" className="hover:text-accent">{post.author.name}</Link>
+                  </p>
                   <p className="mt-2 text-sm leading-relaxed text-muted">
-                    {post.author.bio ?? "Part of the Traveler's Thoughts team, sharing routes, costs and lessons learned from the road."}{" "}
-                    <Link href="/about/" className="font-medium text-accent hover:text-accent-strong">More about us →</Link>
+                    {post.author.bio ?? "Part of the Traveler's Thoughts team, researching Sri Lanka routes, costs and practical details."}{" "}
+                    <Link href={authorPath(post.author.name)} className="font-medium text-accent hover:text-accent-strong">
+                      More from {post.author.name.split(" ")[0]} →
+                    </Link>
                   </p>
                 </div>
               </section>
@@ -160,8 +165,8 @@ function TableOfContents({ items, className = "" }: { items: TocItem[]; classNam
   );
 }
 
-export function StandalonePage({ page }: { page: Post }) {
-  const { html } = prepareArticleHtml(page.content);
+export async function StandalonePage({ page }: { page: Post }) {
+  const { html } = prepareArticleHtml(page.content, await getImageSizes());
   return (
     <article className="mx-auto max-w-3xl px-4 pt-10 sm:px-6 sm:pt-14">
       <Breadcrumbs items={[{ name: "Home", path: "/" }, { name: page.title, path: postPath(page.slug) }]} />

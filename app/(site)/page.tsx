@@ -46,12 +46,12 @@ export default async function HomePage() {
       <JsonLd data={[organizationJsonLd(), websiteJsonLd()]} />
 
       <section className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 sm:pt-16 lg:px-8">
-        <p className="text-xs font-semibold tracking-[0.18em] text-accent uppercase">Independent travel journal</p>
+        <p className="text-xs font-semibold tracking-[0.18em] text-accent uppercase">Sri Lanka travel journal</p>
         <h1 className="mt-4 max-w-4xl font-display text-4xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-6xl">
-          A travel blog for curious, <em className="font-normal text-accent">budget-savvy</em> explorers.
+          Sri Lanka travel guides, <em className="font-normal text-accent">checked and updated</em> for 2026
         </h1>
         <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted">
-          Destination guides, day-by-day itineraries and honest tips from the road, so you can plan smarter and travel further.
+          When to go, the ETA visa, costs, trains and drivers, and the best places to stay and visit, so you can plan your trip with confidence.
         </p>
         <ul className="no-scrollbar -mx-4 mt-8 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
           {categories.map((c) => (
@@ -75,7 +75,8 @@ export default async function HomePage() {
               <CoverImage
                 src={lead.coverImage}
                 alt={lead.coverAlt ?? lead.title}
-                sizes="(min-width: 1280px) 780px, (min-width: 1024px) 62vw, 100vw"
+                // Matches the column: page padding is 16px a side on phones, 24px from sm.
+                sizes="(min-width: 1280px) 780px, (min-width: 1024px) 62vw, (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)"
                 priority
                 className="transition-transform duration-700 ease-out group-hover:scale-[1.03]"
               />
@@ -165,11 +166,8 @@ export default async function HomePage() {
         <div className="grid items-center gap-8 rounded-3xl bg-ink px-8 py-12 text-paper sm:px-12 md:grid-cols-[1.5fr_1fr]">
           <div>
             <h2 className="font-display text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl">
-              Written by travelers, <em className="font-normal">not travel brochures.</em>
+              Researched from Sri Lanka, <em className="font-normal">checked against official sources</em> and updated when things change.
             </h2>
-            <p className="mt-4 max-w-xl leading-relaxed text-paper/70">
-              We test the routes, count the costs and share what actually worked, from first-timer itineraries to solo trips on a shoestring.
-            </p>
           </div>
           <div className="flex flex-wrap gap-3 md:justify-end">
             <Link href="/about/" className="rounded-full bg-paper px-5 py-3 text-sm font-semibold text-ink hover:bg-accent-soft">

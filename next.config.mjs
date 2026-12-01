@@ -23,7 +23,6 @@ const nextConfig = {
   async redirects() {
     return [
       // Old WordPress addresses.
-      { source: "/feed/", destination: "/rss.xml", permanent: true },
       { source: "/comments/feed/", destination: "/rss.xml", permanent: true },
       { source: "/wp-admin/:path*", destination: "/admin/", permanent: true },
       { source: "/wp-login.php", destination: "/admin/login/", permanent: true },

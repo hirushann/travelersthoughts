@@ -55,7 +55,7 @@ export async function SiteFooter() {
       </div>
       <div className="border-t border-line">
         <p className="mx-auto max-w-7xl px-4 py-6 text-xs text-muted sm:px-6 lg:px-8">
-          &copy; {new Date().getFullYear()} {site.name}. Written by travelers, for travelers.
+          &copy; {new Date().getFullYear()} {site.name}. Sri Lanka travel guides, researched and kept up to date.
         </p>
       </div>
     </footer>

@@ -19,7 +19,7 @@ const fraunces = Fraunces({
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
-    default: `${site.name} – Travel Guides, Itineraries & Tips`,
+    default: `Sri Lanka Travel Guides & Itineraries – ${site.name}`,
     template: `%s | ${site.name}`,
   },
   description: site.description,

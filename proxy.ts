@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { LEGACY_GONE, LEGACY_REDIRECTS } from "./lib/legacy-urls";
 
 const SESSION_COOKIE = "tt_session";
 
@@ -17,6 +18,8 @@ export function proxy(request: NextRequest) {
   }
 
   const { pathname } = request.nextUrl;
+  if (!pathname.startsWith("/admin") && !pathname.startsWith("/api/")) return legacy(request);
+
   const isLogin = pathname.startsWith("/admin/login");
   const hasSession = request.cookies.has(SESSION_COOKIE);
 
@@ -30,10 +33,28 @@ export function proxy(request: NextRequest) {
   return response;
 }
 
+/** Old addresses from lib/legacy-urls.ts: 301 to their replacement, or 410 Gone. */
+function legacy(request: NextRequest) {
+  const path = request.nextUrl.pathname.replace(/\/+$/, "") || "/";
+  const target = LEGACY_REDIRECTS[path];
+  if (target) return NextResponse.redirect(new URL(target, request.url), 301);
+  if (LEGACY_GONE.has(path)) {
+    return new NextResponse(GONE_HTML, {
+      status: 410,
+      headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex" },
+    });
+  }
+  return NextResponse.next();
+}
+
+const GONE_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Page removed | Traveler's Thoughts</title><style>body{font-family:system-ui,sans-serif;background:#faf7f2;color:#1c1a16;display:grid;place-items:center;min-height:100vh;margin:0;padding:24px;text-align:center}a{color:#b4461e}</style></head><body><main><h1>This page has been removed</h1><p>Traveler's Thoughts now covers Sri Lanka only, so this older guide is no longer available.</p><p><a href="/">Browse our Sri Lanka travel guides</a></p></main></body></html>`;
+
 export const config = {
   matcher: [
     "/admin/:path*",
     "/api/admin/:path*",
     { source: "/:path*", has: [{ type: "host", value: "www\\..*" }] },
+    // Public pages, for the legacy list. Skips build assets and uploads.
+    "/((?!_next/|uploads/|api/|admin).*)",
   ],
 };
