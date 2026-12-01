@@ -22,6 +22,13 @@
       "when": 1793159882921,
       "tag": "0002_contact_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1796098689344,
+      "tag": "0003_author_profile",
+      "breakpoints": true
     }
   ]
 }

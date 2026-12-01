@@ -3,6 +3,12 @@ export type Author = {
   name: string;
   bio: string | null;
   avatarUrl: string | null;
+  /** e.g. "Founder and editor". */
+  role: string | null;
+  /** e.g. "Colombo, Sri Lanka". */
+  basedIn: string | null;
+  topics: string[];
+  socialLinks: string[];
 };
 
 export type Category = {
@@ -64,7 +70,7 @@ export type SnapshotPost = {
 export type Snapshot = {
   generatedAt: string;
   source: string;
-  authors: Author[];
+  authors: Pick<Author, "slug" | "name" | "bio" | "avatarUrl">[];
   categories: Category[];
   tags: Tag[];
   posts: SnapshotPost[];

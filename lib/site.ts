@@ -1,5 +1,10 @@
 export const site = {
   name: "Traveler's Thoughts",
+  alternateName: "Travelers Thoughts",
+  // Organization `founder` points at this author's page (see authorPath).
+  founderName: "Hirushan Perera",
+  // A CMS page; create it in the admin (Pages) with this URL.
+  editorialPolicyPath: "/editorial-policy/",
   shortName: "Traveler's Thoughts",
   tagline: "Travel stories, itineraries and honest tips",
   description:

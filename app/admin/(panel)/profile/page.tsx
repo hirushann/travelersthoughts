@@ -13,7 +13,15 @@ export default async function ProfilePage() {
     <>
       <PageHeader title="Your profile" description={`Signed in as ${user.email}`} />
       <div className="grid max-w-4xl gap-6 lg:grid-cols-2">
-        <ProfileForm name={profile?.name ?? user.name} bio={profile?.bio ?? ""} avatarUrl={profile?.avatarUrl ?? ""} />
+        <ProfileForm
+          name={profile?.name ?? user.name}
+          bio={profile?.bio ?? ""}
+          avatarUrl={profile?.avatarUrl ?? ""}
+          role={profile?.role ?? ""}
+          basedIn={profile?.basedIn ?? ""}
+          topics={profile?.topics ?? ""}
+          socialLinks={profile?.socialLinks ?? ""}
+        />
         <PasswordForm />
       </div>
     </>

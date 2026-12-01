@@ -110,6 +110,19 @@ export async function savePost(_prev: SaveState, formData: FormData): Promise<Sa
   const publishedAt =
     nextStatus === "published" ? (requestedDate ?? existing?.publishedAt ?? now) : (requestedDate ?? existing?.publishedAt ?? null);
 
+  const seoTitle = str(formData, "seoTitle").slice(0, 255) || null;
+  const seoDescription = str(formData, "seoDescription").slice(0, 320) || null;
+  // updatedAt is the public "Updated" date and BlogPosting dateModified, so it moves only when
+  // what readers and search engines see changes, or when the post is first published.
+  const meaningfulChange =
+    !existing ||
+    (nextStatus === "published" && existing.status !== "published") ||
+    existing.title !== title ||
+    existing.content !== content ||
+    existing.excerpt !== excerpt ||
+    existing.seoTitle !== seoTitle ||
+    existing.seoDescription !== seoDescription;
+
   const values = {
     type,
     status: nextStatus,
@@ -119,14 +132,14 @@ export async function savePost(_prev: SaveState, formData: FormData): Promise<Sa
     content,
     coverImage,
     coverAlt: str(formData, "coverAlt").slice(0, 255) || null,
-    seoTitle: str(formData, "seoTitle").slice(0, 255) || null,
-    seoDescription: str(formData, "seoDescription").slice(0, 320) || null,
+    seoTitle,
+    seoDescription,
     featured: formData.get("featured") === "on",
     readingMinutes: readingMinutes(content),
     authorId,
     primaryCategoryId,
     publishedAt,
-    updatedAt: now,
+    updatedAt: meaningfulChange ? now : existing.updatedAt,
   } as const;
 
   let postId = id;

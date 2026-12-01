@@ -11,7 +11,14 @@ import { slugify } from "@/lib/content/sanitize";
 import { db } from "@/lib/db/client";
 import { authors, users } from "@/lib/db/schema";
 
-export type UserState = { ok?: boolean; error?: string; message?: string; tempPassword?: string };
+export type UserState = {
+  ok?: boolean;
+  error?: string;
+  message?: string;
+  tempPassword?: string;
+  /** What was submitted, so the form can show it again (React resets forms after each action). */
+  values?: Record<string, string>;
+};
 
 const field = (fd: FormData, key: string) => String(fd.get(key) ?? "").trim();
 
@@ -102,20 +109,40 @@ export async function updateUser(_prev: UserState, formData: FormData): Promise<
 
 export async function updateProfile(_prev: UserState, formData: FormData): Promise<UserState> {
   const user = await requireUser();
+  const values = Object.fromEntries(
+    ["name", "bio", "avatarUrl", "role", "basedIn", "topics", "socialLinks"].map((k) => [k, String(formData.get(k) ?? "")]),
+  );
   const name = field(formData, "name");
-  if (!name) return { error: "Your name can't be empty." };
+  if (!name) return { error: "Your name can't be empty.", values };
   const bio = field(formData, "bio").slice(0, 1000) || null;
   const avatarUrl = field(formData, "avatarUrl") || null;
-  if (avatarUrl && !avatarUrl.startsWith("/uploads/")) return { error: "Pick your photo from the media library." };
+  if (avatarUrl && !avatarUrl.startsWith("/uploads/")) return { error: "Pick your photo from the media library.", values };
+  const role = field(formData, "role").slice(0, 191) || null;
+  const basedIn = field(formData, "basedIn").slice(0, 191) || null;
+  const topics =
+    field(formData, "topics")
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean)
+      .join(", ")
+      .slice(0, 500) || null;
+  const links = field(formData, "socialLinks")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const badLink = links.find((l) => !/^https:\/\/[^\s/]+\.[^\s]+$/i.test(l));
+  if (badLink) return { error: `“${badLink.slice(0, 80)}” isn't a full https:// link. Put one link per line.`, values };
+  if (links.length > 10) return { error: "Add up to 10 social links.", values };
+  const socialLinks = links.join("\n") || null;
 
   await db.update(users).set({ name, updatedAt: new Date() }).where(eq(users.id, user.id));
   if (user.authorId) {
-    await db.update(authors).set({ name, bio, avatarUrl }).where(eq(authors.id, user.authorId));
+    await db.update(authors).set({ name, bio, avatarUrl, role, basedIn, topics, socialLinks }).where(eq(authors.id, user.authorId));
     // Bylines and author boxes are part of cached pages.
     updateTag(CONTENT_TAG);
   }
   revalidatePath("/admin/profile/");
-  return { ok: true, message: "Profile saved." };
+  return { ok: true, message: "Profile saved.", values };
 }
 
 export async function changePassword(_prev: UserState, formData: FormData): Promise<UserState> {

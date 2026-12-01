@@ -33,7 +33,17 @@ export function proxy(request: NextRequest) {
   return response;
 }
 
-/** Old addresses from lib/legacy-urls.ts: 301 to their replacement, or 410 Gone. */
+/** An agent asking for Markdown ahead of HTML (browsers always list text/html first). */
+function wantsMarkdown(accept: string) {
+  const md = accept.indexOf("text/markdown");
+  const html = accept.indexOf("text/html");
+  return md >= 0 && (html < 0 || md < html);
+}
+
+/**
+ * Old addresses from lib/legacy-urls.ts (301 to their replacement, or 410 Gone), then
+ * Markdown for agents that ask for it via Accept.
+ */
 function legacy(request: NextRequest) {
   const path = request.nextUrl.pathname.replace(/\/+$/, "") || "/";
   const target = LEGACY_REDIRECTS[path];
@@ -43,6 +53,9 @@ function legacy(request: NextRequest) {
       status: 410,
       headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex" },
     });
+  }
+  if (wantsMarkdown(request.headers.get("accept") ?? "") && path !== "/md" && !path.startsWith("/md/")) {
+    return NextResponse.rewrite(new URL(`/md${path === "/" ? "" : path}/`, request.url));
   }
   return NextResponse.next();
 }

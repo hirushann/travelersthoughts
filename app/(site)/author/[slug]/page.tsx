@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import { AuthorLinks, AuthorRole } from "@/components/author-details";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { JsonLd } from "@/components/json-ld";
 import { PostCard } from "@/components/post-card";
@@ -52,7 +53,9 @@ export default async function AuthorPage({ params }: PageProps<"/author/[slug]">
             {posts.length} {posts.length === 1 ? "guide" : "guides"}
           </p>
           <h1 className="mt-2 font-display text-4xl leading-tight font-semibold tracking-tight sm:text-5xl">{author.name}</h1>
+          <AuthorRole author={author} className="mt-2 text-muted" />
           {author.bio && <p className="mt-4 text-lg leading-relaxed text-muted">{author.bio}</p>}
+          <AuthorLinks author={author} className="mt-4" />
         </div>
       </header>
 

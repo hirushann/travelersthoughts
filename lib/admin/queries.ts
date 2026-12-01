@@ -4,6 +4,7 @@ import { db } from "../db/client";
 import { authors, categories, contactMessages, media, postCategories, posts, postTags, tags, users } from "../db/schema";
 import type { Post } from "../content/types";
 import { toMediaItem } from "../media/storage";
+import { toAuthor } from "@/lib/content/mysql-source";
 
 export const ADMIN_PAGE_SIZE = 25;
 
@@ -125,6 +126,10 @@ export async function getUserProfile(userId: number) {
       authorId: users.authorId,
       bio: authors.bio,
       avatarUrl: authors.avatarUrl,
+      role: authors.role,
+      basedIn: authors.basedIn,
+      topics: authors.topics,
+      socialLinks: authors.socialLinks,
     })
     .from(users)
     .leftJoin(authors, eq(authors.id, users.authorId))
@@ -215,7 +220,7 @@ export async function getPostPreview(id: number): Promise<(Post & { authorId: nu
     readingMinutes: post.readingMinutes,
     publishedAt: post.publishedAt?.toISOString() ?? now,
     updatedAt: post.updatedAt.toISOString(),
-    author: author ? { slug: author.slug, name: author.name, bio: author.bio, avatarUrl: author.avatarUrl } : null,
+    author: author ? toAuthor(author) : null,
     category: primary ? toCategory(primary) : null,
     categories: cats.map(toCategory),
     tags: post.tagNames.map((name) => ({ name, slug: name.toLowerCase() })),

@@ -2,27 +2,36 @@ import Image from "next/image";
 import Link from "next/link";
 import { getImageSizes, getRelatedPosts, type Post } from "@/lib/content";
 import { extractFaq, opensWith, prepareArticleHtml, type TocItem } from "@/lib/content/html";
+import { extractSources, hasSourcesHeading } from "@/lib/content/sources";
 import { articleJsonLd, faqJsonLd } from "@/lib/seo";
 import { absoluteUrl, authorPath, categoryPath, formatDate, postPath, site } from "@/lib/site";
+import { AuthorLinks, AuthorRole } from "./author-details";
 import { Breadcrumbs } from "./breadcrumbs";
 import { ContactForm } from "./contact-form";
 import { CoverImage } from "./cover-image";
 import { JsonLd } from "./json-ld";
 import { PostCard } from "./post-card";
 
-const DAY = 24 * 60 * 60 * 1000;
-
 export async function Article({ post }: { post: Post }) {
   const [imageSizes, related] = await Promise.all([getImageSizes(), getRelatedPosts(post.slug, post.category?.slug)]);
   const { html, toc } = prepareArticleHtml(post.content, imageSizes);
   const faq = extractFaq(post.content);
-  const wasUpdated = new Date(post.updatedAt).getTime() - new Date(post.publishedAt).getTime() > DAY;
+  const sources = extractSources(post.content, site.url);
+  // Posts that already list their sources keep their own section; never show two.
+  const showSources = sources.length > 0 && !hasSourcesHeading(post.content);
+  // Compared by calendar day, so a same-day correction still reads "Published".
+  const wasUpdated = post.updatedAt.slice(0, 10) > post.publishedAt.slice(0, 10);
   const tocItems = toc.filter((t) => t.level === 2);
   const showDek = post.excerpt && !opensWith(html, post.excerpt);
 
   return (
     <article>
-      <JsonLd data={faq.length ? [articleJsonLd(post), faqJsonLd(faq, absoluteUrl(postPath(post.slug)))] : articleJsonLd(post)} />
+      <JsonLd
+        data={[
+          articleJsonLd(post, sources.map((s) => s.url)),
+          ...(faq.length ? [faqJsonLd(faq, absoluteUrl(postPath(post.slug)))] : []),
+        ]}
+      />
 
       <header className="mx-auto max-w-4xl px-4 pt-10 text-center sm:px-6 sm:pt-14">
         <Breadcrumbs
@@ -59,14 +68,14 @@ export async function Article({ post }: { post: Post }) {
             </Link>
           )}
           <span aria-hidden>·</span>
-          <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
-          {wasUpdated && (
-            <>
-              <span aria-hidden>·</span>
-              <span>
-                Updated <time dateTime={post.updatedAt}>{formatDate(post.updatedAt)}</time>
-              </span>
-            </>
+          {wasUpdated ? (
+            <span>
+              Updated <time dateTime={post.updatedAt}>{formatDate(post.updatedAt)}</time>
+            </span>
+          ) : (
+            <span>
+              Published <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
+            </span>
           )}
           <span aria-hidden>·</span>
           <span>{post.readingMinutes} min read</span>
@@ -95,6 +104,22 @@ export async function Article({ post }: { post: Post }) {
             dangerouslySetInnerHTML={{ __html: html }}
           />
 
+          {showSources && (
+            <section aria-labelledby="sources-heading" className="mx-auto mt-14 max-w-[44rem] border-t border-line pt-8">
+              <h2 id="sources-heading" className="font-display text-2xl font-semibold tracking-tight">Sources</h2>
+              <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-muted">
+                {sources.map((s) => (
+                  <li key={s.url}>
+                    <a href={s.url} rel="noopener" target="_blank" className="text-ink underline decoration-line underline-offset-2 hover:text-accent">
+                      {s.text}
+                    </a>{" "}
+                    <span>({s.domain})</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+
           <footer className="mx-auto mt-14 max-w-[44rem] space-y-10">
             {post.tags.length > 0 && (
               <ul className="flex flex-wrap gap-2" aria-label="Tags">
@@ -113,10 +138,17 @@ export async function Article({ post }: { post: Post }) {
                   <p className="mt-1 font-display text-lg font-semibold">
                     <Link href={authorPath(post.author.name)} rel="author" className="hover:text-accent">{post.author.name}</Link>
                   </p>
+                  <AuthorRole author={post.author} className="text-sm text-muted" />
                   <p className="mt-2 text-sm leading-relaxed text-muted">
-                    {post.author.bio ?? "Part of the Traveler's Thoughts team, researching Sri Lanka routes, costs and practical details."}{" "}
-                    <Link href={authorPath(post.author.name)} className="font-medium text-accent hover:text-accent-strong">
+                    {post.author.bio ?? "Part of the Traveler's Thoughts team, researching Sri Lanka routes, costs and practical details."}
+                  </p>
+                  <AuthorLinks author={post.author} className="mt-3" />
+                  <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium">
+                    <Link href={authorPath(post.author.name)} className="text-accent hover:text-accent-strong">
                       More from {post.author.name.split(" ")[0]} →
+                    </Link>
+                    <Link href={site.editorialPolicyPath} className="text-accent hover:text-accent-strong">
+                      How we check our facts →
                     </Link>
                   </p>
                 </div>

@@ -88,9 +88,13 @@ function IntentButton({ id, intent, label, action, pending, confirmText, danger 
   );
 }
 
-export function ProfileForm({ name, bio, avatarUrl }: { name: string; bio: string; avatarUrl: string }) {
+type ProfileProps = { name: string; bio: string; avatarUrl: string; role: string; basedIn: string; topics: string; socialLinks: string };
+
+export function ProfileForm({ name, bio, avatarUrl, role, basedIn, topics, socialLinks }: ProfileProps) {
   const [state, action, pending] = useActionState<UserState, FormData>(updateProfile, {});
   const [avatar, setAvatar] = useState(avatarUrl);
+  // After a submit React resets the fields to their defaults, so default to what was just sent.
+  const v = state.values;
   const [picker, setPicker] = useState(false);
   return (
     <form action={action} className="space-y-4 rounded-2xl border border-line bg-surface p-5">
@@ -103,11 +107,29 @@ export function ProfileForm({ name, bio, avatarUrl }: { name: string; bio: strin
       </div>
       <label className="block text-sm">
         <span className="text-xs font-medium">Name (shown as your byline)</span>
-        <input name="name" defaultValue={name} required className={`${inputClass} mt-1`} />
+        <input name="name" defaultValue={v?.name ?? name} required className={`${inputClass} mt-1`} />
       </label>
       <label className="block text-sm">
         <span className="text-xs font-medium">Bio (shown in the author box under your posts)</span>
-        <textarea name="bio" rows={4} defaultValue={bio} className={`${inputClass} mt-1`} />
+        <textarea name="bio" rows={4} defaultValue={v?.bio ?? bio} className={`${inputClass} mt-1`} />
+      </label>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="block text-sm">
+          <span className="text-xs font-medium">Role</span>
+          <input name="role" defaultValue={v?.role ?? role} placeholder="Founder and editor" maxLength={191} className={`${inputClass} mt-1`} />
+        </label>
+        <label className="block text-sm">
+          <span className="text-xs font-medium">Based in</span>
+          <input name="basedIn" defaultValue={v?.basedIn ?? basedIn} placeholder="Colombo, Sri Lanka" maxLength={191} className={`${inputClass} mt-1`} />
+        </label>
+      </div>
+      <label className="block text-sm">
+        <span className="text-xs font-medium">Topics you write about (comma-separated)</span>
+        <input name="topics" defaultValue={v?.topics ?? topics} placeholder="Sri Lanka travel, Sri Lankan trains, national parks" maxLength={500} className={`${inputClass} mt-1`} />
+      </label>
+      <label className="block text-sm">
+        <span className="text-xs font-medium">Social links (one full https:// link per line)</span>
+        <textarea name="socialLinks" rows={3} defaultValue={v?.socialLinks ?? socialLinks} placeholder={"https://www.instagram.com/yourname/\nhttps://www.linkedin.com/in/yourname/"} className={`${inputClass} mt-1`} />
       </label>
       <button className={buttonClass.primary} disabled={pending}>{pending ? "Saving…" : "Save profile"}</button>
       <Result state={state} />

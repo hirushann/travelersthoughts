@@ -3,7 +3,7 @@ import { CoverImage } from "@/components/cover-image";
 import { JsonLd } from "@/components/json-ld";
 import { CategoryLabel, PostCard, PostMeta, PostRow } from "@/components/post-card";
 import { countPosts, getCategories, getPosts } from "@/lib/content";
-import { organizationJsonLd, websiteJsonLd } from "@/lib/seo";
+import { homePageJsonLd, organizationJsonLd, websiteJsonLd } from "@/lib/seo";
 import { categoryPath, postPath } from "@/lib/site";
 
 export default async function HomePage() {
@@ -43,7 +43,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <JsonLd data={[organizationJsonLd(), websiteJsonLd()]} />
+      <JsonLd data={[organizationJsonLd(), websiteJsonLd(), homePageJsonLd(latest)]} />
 
       <section className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 sm:pt-16 lg:px-8">
         <p className="text-xs font-semibold tracking-[0.18em] text-accent uppercase">Sri Lanka travel journal</p>

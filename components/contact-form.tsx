@@ -26,6 +26,11 @@ export function ContactForm() {
       action={action}
       className="not-prose mt-10 space-y-5 rounded-3xl border border-line bg-surface p-6 sm:p-8"
       noValidate
+      // WebMCP declarative tool: lets an in-browser agent fill this form for the reader.
+      {...{
+        toolname: "contact_travelers_thoughts",
+        tooldescription: "Send a message to the Traveler's Thoughts team: name, email, topic and message.",
+      }}
     >
       <h2 className="font-display text-2xl font-semibold tracking-tight">Send us a message</h2>
       {state.error && (

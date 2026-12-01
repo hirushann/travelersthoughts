@@ -47,6 +47,7 @@ export async function SiteFooter() {
           <h2 className="text-xs font-semibold tracking-[0.14em] text-muted uppercase">Traveler&rsquo;s Thoughts</h2>
           <ul className="mt-4 space-y-2.5 text-sm">
             <li><Link href="/about/" className="hover:text-accent">About us</Link></li>
+            <li><Link href={site.editorialPolicyPath} className="hover:text-accent">How we research our guides</Link></li>
             <li><Link href="/contact-travel-blog/" className="hover:text-accent">Contact</Link></li>
             <li><Link href="/privacy-policy/" className="hover:text-accent">Privacy policy</Link></li>
             <li><a href="/rss.xml" className="hover:text-accent">RSS feed</a></li>

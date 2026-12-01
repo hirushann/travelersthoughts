@@ -23,13 +23,30 @@ const summaryColumns = {
     description: categories.description,
     sortOrder: categories.sortOrder,
   },
-  author: {
+  author: authorColumns(),
+};
+
+function authorColumns() {
+  return {
     slug: authors.slug,
     name: authors.name,
     bio: authors.bio,
     avatarUrl: authors.avatarUrl,
-  },
-};
+    role: authors.role,
+    basedIn: authors.basedIn,
+    topics: authors.topics,
+    socialLinks: authors.socialLinks,
+  };
+}
+
+type AuthorRow = Omit<Author, "topics" | "socialLinks"> & { topics: string | null; socialLinks: string | null };
+
+/** Topics are stored comma-separated and social links one per line; only http(s) links are kept. */
+export const toAuthor = (r: AuthorRow): Author => ({
+  ...r,
+  topics: (r.topics ?? "").split(",").map((s) => s.trim()).filter(Boolean),
+  socialLinks: (r.socialLinks ?? "").split(/\r?\n/).map((s) => s.trim()).filter((s) => /^https?:\/\/\S+$/i.test(s)),
+});
 
 type SummaryRow = {
   slug: string;
@@ -41,7 +58,7 @@ type SummaryRow = {
   publishedAt: Date | null;
   updatedAt: Date;
   category: Category | null;
-  author: Author | null;
+  author: AuthorRow | null;
 };
 
 const toSummary = (r: SummaryRow): PostSummary => ({
@@ -54,7 +71,7 @@ const toSummary = (r: SummaryRow): PostSummary => ({
   publishedAt: iso(r.publishedAt),
   updatedAt: iso(r.updatedAt),
   category: r.category,
-  author: r.author,
+  author: r.author && toAuthor(r.author),
 });
 
 const published = (type: "post" | "page") => and(eq(posts.type, type), eq(posts.status, "published"));
@@ -89,12 +106,12 @@ export const mysqlSource: ContentSource = {
   },
 
   async authors() {
-    return db
-      .selectDistinct({ slug: authors.slug, name: authors.name, bio: authors.bio, avatarUrl: authors.avatarUrl })
+    const rows = await db
+      .select(authorColumns())
       .from(authors)
-      .innerJoin(posts, eq(posts.authorId, authors.id))
-      .where(published("post"))
+      .where(inArray(authors.id, db.select({ id: posts.authorId }).from(posts).where(published("post"))))
       .orderBy(asc(authors.name));
+    return rows.map(toAuthor);
   },
 
   async posts({ categorySlug, authorSlug, limit, offset = 0, excludeSlugs = [] }) {

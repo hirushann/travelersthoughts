@@ -17,6 +17,13 @@ export const authors = mysqlTable("authors", {
   name: varchar("name", { length: 191 }).notNull(),
   bio: text("bio"),
   avatarUrl: varchar("avatar_url", { length: 512 }),
+  // Optional profile details for author pages and Person schema.
+  role: varchar("role", { length: 191 }),
+  basedIn: varchar("based_in", { length: 191 }),
+  /** Comma-separated, e.g. "Sri Lanka travel, Sri Lankan trains". */
+  topics: varchar("topics", { length: 500 }),
+  /** One URL per line. */
+  socialLinks: text("social_links"),
 });
 
 export const categories = mysqlTable("categories", {

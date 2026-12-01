@@ -1,12 +1,19 @@
 import type { Metadata } from "next";
 import type { Author, Category, Post, PostSummary } from "./content";
 import type { FaqItem } from "./content/html";
+import { placesFor, type Place } from "./places";
 import { absoluteUrl, assetUrl, authorPath, categoryPath, postPath, site } from "./site";
 
 export type Crumb = { name: string; path: string };
 
 const ORG_ID = `${site.url}/#organization`;
 const WEBSITE_ID = `${site.url}/#website`;
+const PRINCIPLES = absoluteUrl(site.editorialPolicyPath);
+const personId = (name: string) => `${absoluteUrl(authorPath(name))}#person`;
+
+/** Empty strings and lists become undefined, so JSON.stringify leaves the field out. */
+const text = (s: string | null | undefined) => s?.trim() || undefined;
+const list = <T>(xs: T[]) => (xs.length ? xs : undefined);
 
 export function organizationJsonLd() {
   return {
@@ -18,6 +25,15 @@ export function organizationJsonLd() {
     description: site.description,
     logo: { "@type": "ImageObject", url: `${site.url}/logo.png`, width: 512, height: 512 },
     sameAs: Object.values(site.social),
+    founder: { "@id": personId(site.founderName) },
+    // shortcut: no email or telephone yet (the domain has no mailbox); add them here when there is one.
+    contactPoint: {
+      "@type": "ContactPoint",
+      contactType: "editorial",
+      url: absoluteUrl(postPath(site.contactPageSlug)),
+      availableLanguage: "English",
+    },
+    publishingPrinciples: PRINCIPLES,
     areaServed: "Sri Lanka",
     knowsAbout: ["Sri Lanka travel", "Sri Lanka itineraries", "Sri Lanka visas and costs"],
   };
@@ -26,14 +42,20 @@ export function organizationJsonLd() {
 function personJsonLd(author: Author) {
   return {
     "@type": "Person",
-    "@id": `${absoluteUrl(authorPath(author.name))}#person`,
+    "@id": personId(author.name),
     name: author.name,
     url: absoluteUrl(authorPath(author.name)),
     image: author.avatarUrl ? assetUrl(author.avatarUrl) : undefined,
-    description: author.bio ?? undefined,
+    description: text(author.bio),
+    jobTitle: text(author.role),
+    homeLocation: text(author.basedIn) ? { "@type": "Place", name: text(author.basedIn) } : undefined,
+    knowsAbout: list(author.topics),
+    sameAs: list(author.socialLinks),
     worksFor: { "@id": ORG_ID },
   };
 }
+
+const placeJsonLd = (p: Place) => ({ "@type": "Place", name: p.name, sameAs: [p.wikipedia, p.wikidata] });
 
 export function profilePageJsonLd(author: Author) {
   const url = absoluteUrl(authorPath(author.name));
@@ -68,6 +90,7 @@ export function websiteJsonLd() {
     "@type": "WebSite",
     "@id": WEBSITE_ID,
     name: site.name,
+    alternateName: site.alternateName,
     url: absoluteUrl("/"),
     description: site.description,
     inLanguage: "en",
@@ -88,8 +111,10 @@ export function breadcrumbJsonLd(items: Crumb[]) {
   };
 }
 
-export function articleJsonLd(post: Post) {
+/** `citations` are the post's external source URLs (see lib/content/sources.ts). */
+export function articleJsonLd(post: Post, citations: string[] = []) {
   const url = absoluteUrl(postPath(post.slug));
+  const places = placesFor(post.title, post.tags.map((t) => t.name));
   return {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
@@ -105,7 +130,28 @@ export function articleJsonLd(post: Post) {
     isPartOf: { "@id": WEBSITE_ID },
     articleSection: post.category?.name,
     keywords: post.tags.map((t) => t.name).join(", ") || undefined,
+    about: placeJsonLd(places.about),
+    mentions: list(places.mentions.map(placeJsonLd)),
+    citation: list(citations),
+    publishingPrinciples: PRINCIPLES,
     inLanguage: "en",
+  };
+}
+
+/** The homepage as a collection whose main entity is the list of latest guides. */
+export function homePageJsonLd(posts: PostSummary[]) {
+  const { itemListElement } = itemListJsonLd(posts);
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "@id": `${absoluteUrl("/")}#webpage`,
+    url: absoluteUrl("/"),
+    name: `Sri Lanka Travel Guides & Itineraries – ${site.name}`,
+    description: site.description,
+    isPartOf: { "@id": WEBSITE_ID },
+    about: { "@id": ORG_ID },
+    inLanguage: "en",
+    mainEntity: { "@type": "ItemList", name: "Latest Sri Lanka travel guides", itemListElement },
   };
 }
 
