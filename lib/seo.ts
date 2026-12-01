@@ -26,10 +26,19 @@ export function organizationJsonLd() {
     logo: { "@type": "ImageObject", url: `${site.url}/logo.png`, width: 512, height: 512 },
     sameAs: Object.values(site.social),
     founder: { "@id": personId(site.founderName) },
-    // shortcut: no email or telephone yet (the domain has no mailbox); add them here when there is one.
+    email: site.contact.email,
+    telephone: site.contact.phone,
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: site.contact.locality,
+      addressRegion: site.contact.region,
+      addressCountry: site.contact.country,
+    },
     contactPoint: {
       "@type": "ContactPoint",
       contactType: "editorial",
+      email: site.contact.email,
+      telephone: site.contact.phone,
       url: absoluteUrl(postPath(site.contactPageSlug)),
       availableLanguage: "English",
     },

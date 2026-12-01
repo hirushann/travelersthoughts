@@ -36,7 +36,7 @@ export async function siteMarkdown() {
 ${site.name} is an independent travel site run from Sri Lanka by ${site.founderName}. Guides are researched, checked against official sources such as the Department of Immigration and Emigration and Sri Lanka Railways, and updated when things change.
 
 - [How we research our guides](${absoluteUrl(site.editorialPolicyPath)})
-- [Contact](${absoluteUrl(postPath(site.contactPageSlug))})
+- [Contact](${absoluteUrl(postPath(site.contactPageSlug))}): ${site.contact.email}, ${site.contact.phone}
 ${authors.map((a) => `- [${a.name}${a.role ? `, ${a.role}` : ""}](${absoluteUrl(authorPath(a.name))})`).join("\n")}
 
 ${sections.join("\n\n")}

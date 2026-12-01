@@ -11,6 +11,7 @@ export async function SiteFooter() {
     { href: site.social.facebook, label: "Facebook" },
     { href: site.social.tiktok, label: "TikTok" },
     { href: site.social.x, label: "X" },
+    { href: site.social.pinterest, label: "Pinterest" },
   ];
 
   return (
@@ -19,6 +20,11 @@ export async function SiteFooter() {
         <div className="max-w-sm">
           <Logo />
           <p className="mt-4 text-sm leading-relaxed text-muted">{site.description}</p>
+          <address className="mt-4 space-y-1 text-sm not-italic text-muted">
+            <a href={`mailto:${site.contact.email}`} className="block hover:text-accent">{site.contact.email}</a>
+            <a href={`tel:${site.contact.phone}`} className="block hover:text-accent">{site.contact.phoneDisplay}</a>
+            <span className="block">{site.contact.locality}, Sri Lanka</span>
+          </address>
           <ul className="mt-6 flex flex-wrap gap-2 text-sm">
             {social.map((s) => (
               <li key={s.label}>

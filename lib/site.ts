@@ -13,11 +13,21 @@ export const site = {
   locale: "en_US",
   // The page that shows the contact form under its content.
   contactPageSlug: "contact-travel-blog",
+  contact: {
+    email: "hirushan.perera2000@gmail.com",
+    /** E.164, for tel: links and schema; `phoneDisplay` is how it reads on the page. */
+    phone: "+94701260560",
+    phoneDisplay: "070 126 0560",
+    locality: "Kadawatha",
+    region: "Western Province",
+    country: "LK",
+  },
   social: {
     facebook: "https://www.facebook.com/profile.php?id=61574573740285",
     instagram: "https://www.instagram.com/travelers_thoughts_/",
     tiktok: "https://www.tiktok.com/@travelers.thoughts",
     x: "https://x.com/travelerthghtsx",
+    pinterest: "https://www.pinterest.com/travelersthoughtsblog/",
   },
 } as const;
 
