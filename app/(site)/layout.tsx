@@ -1,4 +1,4 @@
-import { Analytics } from "@/components/analytics";
+import { Analytics, TravelpayoutsScript } from "@/components/deferred-scripts";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { WebMcpTools } from "@/components/webmcp-tools";
@@ -20,6 +20,7 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
       <WebMcpTools />
       {/* Public pages only, so admin visits aren't counted. Set the ID only on the live domain. */}
       {process.env.NEXT_PUBLIC_GA_ID && <Analytics id={process.env.NEXT_PUBLIC_GA_ID} />}
+      <TravelpayoutsScript />
     </>
   );
 }
